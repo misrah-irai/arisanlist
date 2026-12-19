@@ -97,10 +97,20 @@ body:before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 .pn{display:block;width:100%;border:0;background:none;color:var(--mut);font:600 14px system-ui,sans-serif;padding:12px 0 2px}
 @keyframes pwf{from{opacity:0}to{opacity:1}}
 @keyframes pwu{from{transform:translateY(24px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+@media (min-width:960px){
+.wrap{max-width:1040px;padding:36px 32px 56px}
+.stk{margin:0 -12px;padding:10px 12px;top:0}
+.it{transition:transform .15s,box-shadow .15s}
+.it:hover{transform:translateY(-2px)}
+.it .n small{white-space:nowrap}
+.hero .nm{font-size:44px}
+.seg button,.dl,.tg,.go,.cl,.pb{cursor:pointer}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
+<div class="side">
   <div class="top">
     <button class="tg" id="tg" type="button"></button>
     <div>
@@ -113,10 +123,13 @@ body:before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
   </div>
   <div class="hero" id="hero"></div>
   <div class="sr" id="sr"><div class="iw"><input type="text" id="q" placeholder="Ketik nama kamu…" autocomplete="off" enterkeyhint="search"><button type="button" class="cl" id="cl" aria-label="Hapus pencarian">✕</button></div><button type="button" class="go" id="go">Cari</button></div>
+</div>
+<div class="main">
   <div class="stk"><div class="seg" id="tabs"><button data-t="up" class="on">Belum dapat</button><button data-t="done">Sudah dapat</button><button data-t="all">Semua</button></div></div>
   <div id="info" class="note"></div>
   <div id="lst"></div>
   <p class="ft" id="ft"></p>
+</div>
 </div>
 <div class="pw" id="pw" role="dialog" aria-modal="true" aria-labelledby="pt">
   <div class="pc">
@@ -155,6 +168,8 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;
 function wd(i){var d=new Date(D.start+"T00:00:00");d.setDate(d.getDate()+7*i);return d}
 function fmt(d){return d.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
 function cw(){var t=new Date();t.setHours(0,0,0,0);var n=-1;for(var i=0;i<D.order.length;i++){if(wd(i)<=t)n=i}return n}
+var DESK=window.matchMedia("(min-width:960px)");
+if(DESK.addEventListener)DESK.addEventListener("change",function(){render()});
 function render(){
   var N=D.order.length,c=cw(),hi=Math.max(c,0),t0=new Date();t0.setHours(0,0,0,0);var dd=Math.round((wd(hi)-t0)/864e5),cd=dd>1?dd+" hari lagi":dd===1?"Besok":dd===0?"Hari ini":"";
   
@@ -170,7 +185,7 @@ function render(){
     var d=wd(i),mk=d.toLocaleDateString("id-ID",{month:"long",year:"numeric"}),hue=HUES[d.getMonth()];
     if(mk!==last){h+='<div class="mo" style="--h:'+hue+'">'+mk+'</div>';last=mk}
     var first=c<0&&i===0,cls=first?" now":(i<=c?" past":""),nx=i===hi+1,bd=(first?'<span class="bd">'+(cd||"Pertama")+'</span>':(i<=c?'<span class="bd">\u2713 Sudah dapat</span>':(nx?'<span class="bd">Berikutnya</span>':'')));
-    h+='<div class="it'+cls+'" style="--h:'+hue+'"><div class="no">'+(i+1)+'</div><div class="n">'+esc(tc(D.order[i]))+'<small>'+d.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"short",year:"numeric"})+'</small></div>'+bd+'</div>';
+    h+='<div class="it'+cls+'" style="--h:'+hue+'"><div class="no">'+(i+1)+'</div><div class="n">'+esc(tc(D.order[i]))+'<small>'+d.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:DESK.matches?"long":"short",year:"numeric"})+'</small></div>'+bd+'</div>';
     cnt++;
   }
   $("lst").innerHTML=h||'<p class="note">Tidak ada yang cocok.</p>';
@@ -292,7 +307,7 @@ function makePdf(){
         x.beginPath();x.arc(P+48,cy,26,0,7);x.fillStyle=isNow?GLD:(isPast?GRN:col);x.fill();
         T(String(i+1),P+48,cy+1,"700 26px "+F,isNow?"#422006":"#fff","center","middle");
         x.font="600 32px "+F;T(fit(x,tc(D.order[i]),520),P+102,y+25,"600 32px "+F,INK,"left","middle");
-        T(d.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"short",year:"numeric"}),P+102,y+53,"400 23px "+F,MUT,"left","middle");
+        T(d.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"}),P+102,y+53,"400 23px "+F,MUT,"left","middle");
         var rx=W-P-28;
         if(isPast){
           chk(x,rx-14,cy,24,GRN);
