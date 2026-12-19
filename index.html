@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15803d">
+<link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Jadwal Arisan</title>
@@ -57,6 +58,22 @@ input:focus{outline:2px solid var(--pri);outline-offset:1px}
 .it.past{opacity:.6;box-shadow:none}
 .note{font-size:13px;color:var(--mut);margin:8px 4px}
 .ft{text-align:center;color:var(--mut);font-size:12px;margin:20px 0 8px}
+
+.pw{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(5,20,14,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.pw.show{display:flex;animation:pwf .25s ease}
+.pc{width:100%;max-width:340px;background:var(--card);color:var(--tx);border-radius:24px;padding:26px 20px 18px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35);animation:pwu .35s cubic-bezier(.2,.9,.3,1.1)}
+.pi{width:66px;height:66px;border-radius:17px;box-shadow:0 4px 14px rgba(0,0,0,.22);margin-bottom:12px}
+.pc h2{font-size:18px;margin:0 0 6px;letter-spacing:-.01em}
+.pc p{margin:0 0 16px;color:var(--mut);font-size:14px}
+.ps{list-style:none;margin:0 0 18px;padding:0;text-align:left}
+.ps li{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin-bottom:11px;line-height:1.4}
+.ps li i{flex:0 0 24px;height:24px;border-radius:50%;background:var(--pri2);color:var(--pri);font:700 12px/24px system-ui,sans-serif;text-align:center;font-style:normal}
+.ps svg{width:16px;height:16px;vertical-align:-3px;stroke:var(--pri);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pb{width:100%;border:0;border-radius:14px;padding:14px;font:700 16px system-ui,sans-serif;background:linear-gradient(135deg,var(--pri),#10b981);color:var(--on);box-shadow:0 6px 16px rgba(4,120,87,.3)}
+.pb:active{transform:scale(.98)}
+.pn{display:block;width:100%;border:0;background:none;color:var(--mut);font:600 14px system-ui,sans-serif;padding:12px 0 2px}
+@keyframes pwf{from{opacity:0}to{opacity:1}}
+@keyframes pwu{from{transform:translateY(24px) scale(.96);opacity:0}to{transform:none;opacity:1}}
 </style>
 </head>
 <body>
@@ -76,6 +93,20 @@ input:focus{outline:2px solid var(--pri);outline-offset:1px}
   <div id="info" class="note"></div>
   <div id="lst"></div>
   <p class="ft" id="ft"></p>
+</div>
+<div class="pw" id="pw" role="dialog" aria-modal="true" aria-labelledby="pt">
+  <div class="pc">
+    <img class="pi" src="icon-192.png" alt="">
+    <h2 id="pt">Pasang Aplikasi Arisan?</h2>
+    <p id="pp"></p>
+    <ol class="ps" id="ps">
+      <li><i>1</i><span>Tap ikon <b>Share</b> <svg viewBox="0 0 24 24"><path d="M12 15V4"/><path d="M8 8l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"/></svg> di bagian bawah (atau atas) layar Safari</span></li>
+      <li><i>2</i><span>Scroll ke bawah, pilih <b>“Add to Home Screen”</b> / <b>“Tambah ke Layar Utama”</b> <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span></li>
+      <li><i>3</i><span>Tap <b>“Add”</b> / <b>“Tambah”</b> di pojok kanan atas — selesai!</span></li>
+    </ol>
+    <button class="pb" id="pgo">Mengerti</button>
+    <button class="pn" id="pno">Nanti saja</button>
+  </div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -240,6 +271,45 @@ try{
     if(v&&v.order){apply(v);try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}render();$("ft").textContent="Data diperbarui otomatis"}
   },function(){$("ft").textContent="Menampilkan data tersimpan"});
 }catch(e){$("ft").textContent="Menampilkan data tersimpan"}
+
+/* ===== Pop up pasang aplikasi (PWA) ===== */
+(function(){
+  var K="arisan-pwa-skip",pw=$("pw"),dp=null,mode="";
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  function standalone(){return(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true}
+  function skipped(){try{var t=+localStorage.getItem(K);return !!t&&Date.now()-t<6048e5}catch(e){return false}}
+  function skip(){try{localStorage.setItem(K,String(Date.now()))}catch(e){}}
+  function hide(){pw.classList.remove("show")}
+  function open(m){
+    mode=m;
+    if(m==="ios"){
+      $("pp").textContent="Di iPhone, cara pasangnya sedikit beda — ikuti 3 langkah gampang ini di Safari:";
+      $("ps").style.display="";$("pgo").textContent="Mengerti";$("pno").style.display="none";
+    }else{
+      $("pp").textContent="Pasang di layar utama supaya bisa dibuka cepat seperti aplikasi biasa, tanpa lewat browser.";
+      $("ps").style.display="none";$("pgo").textContent="Pasang Sekarang";$("pno").style.display="";
+    }
+    pw.classList.add("show");
+  }
+  if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){
+    window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
+  }
+  $("pgo").onclick=function(){
+    if(mode==="ios"){skip();hide()}
+    else if(dp){dp.prompt();dp.userChoice.then(function(){dp=null;hide()},function(){hide()})}
+    else hide();
+  };
+  $("pno").onclick=function(){skip();hide()};
+  pw.onclick=function(e){if(e.target===pw){skip();hide()}};
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&pw.classList.contains("show")){skip();hide()}});
+  window.addEventListener("appinstalled",function(){dp=null;hide()});
+  if(standalone())return;
+  if(ios){if(!skipped())setTimeout(function(){open("ios")},1500)}
+  window.addEventListener("beforeinstallprompt",function(e){
+    e.preventDefault();dp=e;
+    if(!skipped())setTimeout(function(){if(dp&&!standalone())open("android")},1200);
+  });
+})();
 </script>
 </body>
 </html>
