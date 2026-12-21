@@ -131,6 +131,15 @@ body:before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
   <p class="ft" id="ft"></p>
 </div>
 </div>
+<div class="pw" id="dw" role="dialog" aria-modal="true" aria-labelledby="dt1">
+  <div class="pc">
+    <h2 id="dt1">Download PDF</h2>
+    <p>Pilih versi yang mau diunduh.</p>
+    <button class="pb" id="d1" type="button">Versi 1 lembar</button>
+    <button class="pb" id="dn" type="button" style="margin-top:10px">Versi lengkap (beberapa halaman)</button>
+    <button class="pn" id="dx" type="button">Batal</button>
+  </div>
+</div>
 <div class="pw" id="pw" role="dialog" aria-modal="true" aria-labelledby="pt">
   <div class="pc">
     <img class="pi" src="icon-192.png" alt="">
@@ -332,12 +341,85 @@ function makePdf(){
   });
   return buildPdf(out);
 }
-$("dl").onclick=function(){
-  var b=this;b.classList.add("busy");
+/* ===== Versi 1 lembar (A4, 4 kolom) ===== */
+function makePdf1(){
+  var N=D.order.length,done=Math.max(cw()+1,0),F='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  var W=1654,H=2339,P=60,TOP=320,BOT=H-80,G=16,CW=(W-P*2-G*3)/4;
+  var items=[],last="",i;
+  for(i=0;i<N;i++){
+    var dd=wd(i),mk=dd.toLocaleDateString("id-ID",{month:"long",year:"numeric"});
+    if(mk!==last){items.push({m:mk,d:dd});last=mk}
+    items.push({i:i,d:dd});
+  }
+  /* bagi ke 4 kolom; judul bulan tidak boleh di dasar kolom */
+  var per=Math.ceil(items.length/4),cols;
+  for(;;per++){
+    cols=[[]];
+    items.forEach(function(it){
+      var c=cols[cols.length-1];
+      if(c.length>=per||(it.m&&c.length>=per-1)){c=[];cols.push(c)}
+      c.push(it);
+    });
+    if(cols.length<=4)break;
+  }
+  var step=Math.min((BOT-TOP)/per,76),k=Math.min(step/66,1);
+  var cv=document.createElement("canvas");cv.width=W;cv.height=H;var x=cv.getContext("2d");
+  function T(t,X,Y,size,col,bold,al){x.font=(bold?"700 ":"500 ")+size+"px "+F;x.fillStyle=col;x.textAlign=al||"left";x.textBaseline="middle";x.fillText(t,X,Y)}
+  function box(X,Y,w,h,r,fill,line){rr(x,0,X,Y,w,h,r);x.fillStyle=fill;x.fill();if(line){x.lineWidth=2;x.strokeStyle=line;x.stroke()}}
+  var tgl={day:"numeric",month:"long",year:"numeric"};
+  x.fillStyle="#fff";x.fillRect(0,0,W,H);
+  box(P,50,W-P*2,160,28,"#0b6b4a");
+  T("Arisan",P+36,105,68,"#fff",true);
+  T("Daftar penerima arisan tiap minggu \u00b7 Diperbarui "+new Date().toLocaleDateString("id-ID",tgl),P+36,172,24,"#fff");
+  T("Mulai "+wd(0).toLocaleDateString("id-ID",tgl),W-P-36,100,26,"#fff",true,"right");
+  T(N+" giliran",W-P-36,140,26,"#fff",false,"right");
+  [["Sudah dapat",done+" orang","#e6f5ec","#bfe3cd"],
+   [done?"Minggu ini":"Giliran pertama",tc(D.order[Math.max(cw(),0)]),"#fff4d6","#f5c45a"],
+   ["Belum dapat",(N-done)+" giliran","#ffffff","#dbe4de"]].forEach(function(c,j){
+    var w=(W-P*2-G*2)/3,X=P+j*(w+G);
+    box(X,226,w,74,18,c[2],c[3]);
+    T(c[0],X+22,263,23,"#36564a");
+    x.font="700 30px "+F;T(fit(x,c[1],w-240),X+w-22,263,30,"#16261d",true,"right");
+  });
+  cols.forEach(function(col,ci){
+    var X=P+ci*(CW+G);
+    col.forEach(function(it,r){
+      var y=TOP+r*step,mid=y+step/2,color="hsl("+HUES[it.d.getMonth()]+",65%,34%)";
+      if(it.m){
+        T(it.m,X+4,mid+6*k,25*k,color,true);
+        var tw=x.measureText(it.m).width;
+        x.fillRect(X+tw+18,mid+5*k,CW-tw-18,3);
+        return;
+      }
+      var past=it.i<done;
+      box(X,y+3,CW,step-6,12*k,past?"#e6f5ec":"#fff",past?"#bfe3cd":"#dbe4de");
+      x.beginPath();x.arc(X+28,mid,21*k,0,7);x.fillStyle=color;x.fill();
+      T(String(it.i+1),X+28,mid+1,21*k,"#fff",true,"center");
+      var name=tc(D.order[it.i]),size=25*k,max=CW-(past?150:128);
+      x.font="700 "+size+"px "+F;
+      while(size>15&&x.measureText(name).width>max){size-=1;x.font="700 "+size+"px "+F}
+      T(fit(x,name,max),X+58,mid+1,size,"#16261d",true);
+      T(it.d.getDate()+"/"+(it.d.getMonth()+1),X+CW-(past?42:12),mid+1,19*k,"#62766a",false,"right");
+      if(past)chk(x,X+CW-22,mid,13*k,"#1f9d63");
+    });
+  });
+  T("Tanggal ditulis hari/bulan (setiap hari Minggu). Tanda centang = sudah dapat.",P,H-45,22,"#62766a");
+  var b=atob(cv.toDataURL("image/jpeg",.94).split(",")[1]),a=new Uint8Array(b.length);
+  for(var j=0;j<b.length;j++)a[j]=b.charCodeAt(j);
+  return buildPdf([{d:a,w:W,h:H}]);
+}
+$("dl").onclick=function(){$("dw").classList.add("show")};
+function tutupDl(){$("dw").classList.remove("show")}
+$("dx").onclick=tutupDl;
+$("dw").onclick=function(e){if(e.target===this)tutupDl()};
+document.addEventListener("keydown",function(e){if(e.key==="Escape")tutupDl()});
+function unduh(satu){
+  tutupDl();
+  var b=$("dl");b.classList.add("busy");
   setTimeout(function(){
     try{
-      var blob=makePdf();
-      var nm="Daftar Nama Arisan update "+new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})+".pdf";
+      var blob=satu?makePdf1():makePdf();
+      var nm="Daftar Nama Arisan update "+new Date().toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})+(satu?" (1 lembar)":"")+".pdf";
       var f;try{f=new File([blob],nm,{type:"application/pdf"})}catch(e){}
       if(f&&navigator.canShare&&navigator.canShare({files:[f]})){
         navigator.share({files:[f],title:D.name}).catch(function(e){if(e&&e.name!=="AbortError")save(blob,nm)});
@@ -345,7 +427,9 @@ $("dl").onclick=function(){
     }catch(e){}
     b.classList.remove("busy");
   },30);
-};
+}
+$("d1").onclick=function(){unduh(true)};
+$("dn").onclick=function(){unduh(false)};
 function save(blob,nm){var u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)}
 
 $("tabs").onclick=function(e){var t=e.target.dataset.t;if(t){TAB=t;render()}};
